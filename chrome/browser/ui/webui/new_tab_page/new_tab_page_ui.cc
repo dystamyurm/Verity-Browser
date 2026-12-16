@@ -32,6 +32,7 @@
 #include "chrome/browser/contextual_search/contextual_search_service_factory.h"
 #include "chrome/browser/enterprise/util/managed_browser_utils.h"
 #include "chrome/browser/new_tab_page/feature_promo_helper/new_tab_page_feature_promo_helper.h"
+#include "chrome/browser/mybrowser/mybrowser_new_tab_page_ui.h"
 #include "chrome/browser/new_tab_page/modules/file_suggestion/drive_service.h"
 #include "chrome/browser/new_tab_page/modules/file_suggestion/drive_suggestion_handler.h"
 #include "chrome/browser/new_tab_page/modules/new_tab_page_modules.h"
@@ -177,7 +178,7 @@ NewTabPageUIConfig::CreateWebUIController(content::WebUI* web_ui,
     return std::make_unique<PageNotAvailableForGuestUI>(
         web_ui, chrome::kChromeUINewTabPageHost);
   }
-  return std::make_unique<NewTabPageUI>(web_ui);
+  return std::make_unique<MyBrowserNewTabPageUI>(web_ui);
 }
 
 namespace {

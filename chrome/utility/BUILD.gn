@@ -129,6 +129,8 @@ static_library("utility") {
     }
     if (is_win) {
       sources += [
+        "importer/brave/brave_importer.cc",
+        "importer/brave/brave_importer.h",
         "importer/edge_database_reader_win.cc",
         "importer/edge_database_reader_win.h",
         "importer/edge_importer_win.cc",
@@ -139,7 +141,11 @@ static_library("utility") {
         "importer/nss_decryptor_win.h",
       ]
 
-      deps += [ "//services/proxy_resolver_win" ]
+      deps += [
+        "//chrome/utility/importer/brave:bookmark_parser",
+        "//crypto",
+        "//services/proxy_resolver_win",
+      ]
     }
     deps += [
       "//chrome/common:mojo_bindings",

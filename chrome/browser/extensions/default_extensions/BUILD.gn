@@ -4,7 +4,10 @@
 
 if (is_win) {
   copy("default_extensions") {
-    sources = [ "external_extensions.json" ]
+    sources = [
+      "ddkjiahejlhfcafbddmgiahcphecmpfh.json",
+      "external_extensions.json",
+    ]
     outputs = [ "$root_out_dir/extensions/{{source_file_part}}" ]
   }
 } else {

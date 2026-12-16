@@ -1,19 +1,14 @@
 // Copyright 2021 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
-
 #include "components/embedder_support/user_agent_utils.h"
-
 #include <stdint.h>
-
 #include <array>
 #include <cstddef>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
-
-#include "base/android/device_info.h"
 #include "base/command_line.h"
 #include "base/feature_list.h"
 #include "base/logging.h"
@@ -30,41 +25,33 @@
 #include "net/http/http_util.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/user_agent/user_agent_metadata.h"
-
 #if BUILDFLAG(IS_WIN)
 #include <windows.h>
-
 #include "base/win/registry.h"
 #include "base/win/windows_version.h"
 #endif  // BUILDFLAG(IS_WIN)
-
 #if BUILDFLAG(IS_MAC)
 #include "base/mac/mac_util.h"
 #endif
-
 #if BUILDFLAG(IS_IOS) || BUILDFLAG(IS_ANDROID)
 #include "ui/base/device_form_factor.h"
 #endif
-
 #if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC)
 #include <sys/utsname.h>
 #endif
-
+#if BUILDFLAG(IS_ANDROID)
+#include "base/android/device_info.h"
+#endif
 namespace embedder_support {
-
 namespace {
-
 #if BUILDFLAG(IS_WIN)
-
 // The registry key where the UniversalApiContract version value can be read
 // from.
 constexpr wchar_t kWindowsRuntimeWellKnownContractsRegKeyName[] =
-    L"SOFTWARE\\Microsoft\\WindowsRuntime\\WellKnownContracts";
-
+    L"SOFTWARE\\Microslop\\WindowsRuntime\\WellKnownContracts";
 // Name of the UniversalApiContract registry.
 constexpr wchar_t kUniversalApiContractName[] =
     L"Windows.Foundation.UniversalApiContract";
-
 // There's a chance that access to the registry key that contains the
 // UniversalApiContract Version will not be available in the future. After we
 // confirm that our Windows version is RS5 or greater, it is best to have the
@@ -74,7 +61,6 @@ constexpr wchar_t kUniversalApiContractName[] =
 // to rely on querying the IsApiContractPresentByMajor function used by
 // user_agent_utils_unittest.cc.
 const int kHighestKnownUniversalApiContractVersion = 19;
-
 int GetPreRS5UniversalApiContractVersion() {
   // This calls Kernel32Version() to get the real non-spoofable version (as
   // opposed to base::win::GetVersion() which as of writing this seems to return
@@ -103,7 +89,6 @@ int GetPreRS5UniversalApiContractVersion() {
   // RS5.
   NOTREACHED();
 }
-
 // Returns the UniversalApiContract version number, which is available for
 // Windows versions greater than RS5. Otherwise, returns 0.
 const std::string& GetUniversalApiContractVersion() {
@@ -144,12 +129,10 @@ const std::string& GetUniversalApiContractVersion() {
       }());
   return *universal_api_contract_version;
 }
-
 const std::string& GetWindowsPlatformVersion() {
   return GetUniversalApiContractVersion();
 }
 #endif  // BUILDFLAG(IS_WIN)
-
 const blink::UserAgentBrandList GetUserAgentBrandList(
     const std::string& major_version,
     const std::string& full_version,
@@ -162,17 +145,14 @@ const blink::UserAgentBrandList GetUserAgentBrandList(
 #if !BUILDFLAG(CHROMIUM_BRANDING)
   brand = version_info::GetProductName();
 #endif
-
   std::string brand_version =
       output_version_type == blink::UserAgentBrandVersionType::kFullVersion
           ? full_version
           : major_version;
-
   return GenerateBrandVersionList(major_version_number, brand, brand_version,
                                   output_version_type,
                                   additional_brand_version);
 }
-
 // Return UserAgentBrandList with the major version populated in the brand
 // `version` value.
 // TODO(crbug.com/1291612): Consolidate *MajorVersionList() methods by using
@@ -184,7 +164,6 @@ const blink::UserAgentBrandList GetUserAgentBrandMajorVersionListInternal(
                                blink::UserAgentBrandVersionType::kMajorVersion,
                                additional_brand_version);
 }
-
 // For desktop and android:
 // Returns true if kReduceUserAgentMinorVersionName is enabled.
 //
@@ -194,7 +173,6 @@ bool ShouldSendUserAgentUnifiedPlatform() {
   return base::FeatureList::IsEnabled(
       blink::features::kReduceUserAgentMinorVersion);
 }
-
 // Return UserAgentBrandList with the full version populated in the brand
 // `version` value.
 // TODO(crbug.com/1291612): Consolidate *FullVersionList() methods by using
@@ -206,7 +184,6 @@ const blink::UserAgentBrandList GetUserAgentBrandFullVersionListInternal(
                                blink::UserAgentBrandVersionType::kFullVersion,
                                additional_brand_version);
 }
-
 // Generate random order list based on the input size and seed.
 // Manually implement a stable permutation shuffle since STL random number
 // engines and generators are banned and helpers in base/rand_util.h not
@@ -214,7 +191,6 @@ const blink::UserAgentBrandList GetUserAgentBrandFullVersionListInternal(
 std::vector<size_t> GetRandomOrder(int seed, size_t size) {
   CHECK_GE(size, 2u);
   CHECK_LE(size, 4u);
-
   if (size == 2u) {
     return {seed % size, (seed + 1) % size};
   } else if (size == 3u) {
@@ -237,7 +213,6 @@ std::vector<size_t> GetRandomOrder(int seed, size_t size) {
     return std::vector<size_t>(order.begin(), order.end());
   }
 }
-
 // Shuffle the generated brand version list based on the seed.
 blink::UserAgentBrandList ShuffleBrandList(
     blink::UserAgentBrandList brand_version_list,
@@ -245,16 +220,13 @@ blink::UserAgentBrandList ShuffleBrandList(
   const std::vector<size_t> order =
       GetRandomOrder(seed, brand_version_list.size());
   CHECK_EQ(brand_version_list.size(), order.size());
-
   blink::UserAgentBrandList shuffled_brand_version_list(
       brand_version_list.size());
   for (size_t i = 0; i < order.size(); i++) {
     shuffled_brand_version_list[order[i]] = brand_version_list[i];
   }
-
   return shuffled_brand_version_list;
 }
-
 std::string GetUserAgentPlatform() {
 #if BUILDFLAG(IS_WIN)
   return "";
@@ -274,12 +246,10 @@ std::string GetUserAgentPlatform() {
 #error Unsupported platform
 #endif
 }
-
 std::string GetUnifiedPlatform() {
 #if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS)
   // This constant is only used on Android (desktop) and Linux.
   constexpr char kUnifiedPlatformChromeOSX64[] = "X11; CrOS x86_64 14541.0.0";
-
 #endif
 #if BUILDFLAG(IS_ANDROID)
   // The Android XR device by default also has the unified platform of desktop
@@ -311,12 +281,10 @@ std::string GetUnifiedPlatform() {
 #error Unsupported platform
 #endif
 }
-
 // Builds a string that describes the CPU type when available (or blank
 // otherwise).
 std::string BuildCpuInfo() {
   std::string cpuinfo;
-
 #if BUILDFLAG(IS_MAC)
   cpuinfo = "Intel";
 #elif BUILDFLAG(IS_IOS)
@@ -340,7 +308,6 @@ std::string BuildCpuInfo() {
   // Should work on any Posix system.
   struct utsname unixinfo;
   uname(&unixinfo);
-
   // special case for biarch systems
   if (std::string_view(unixinfo.machine) == "x86_64" &&
       sizeof(void*) == sizeof(int32_t)) {
@@ -349,10 +316,8 @@ std::string BuildCpuInfo() {
     cpuinfo.assign(unixinfo.machine);
   }
 #endif
-
   return cpuinfo;
 }
-
 #if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_APPLE)
 std::string GetPosixCpuArchitecture() {
   std::string cpu_info = BuildCpuInfo();
@@ -368,7 +333,6 @@ std::string GetPosixCpuArchitecture() {
   return std::string();
 }
 #endif  // BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_APPLE)
-
 // Returns the OS version.
 // On Android, the string will only include the build number and model if
 // relevant enums indicate they should be included.
@@ -381,7 +345,6 @@ std::string GetOSVersion(IncludeAndroidBuildNumber include_android_build_number,
   int32_t os_bugfix_version = 0;
   base::SysInfo::OperatingSystemVersionNumbers(
       &os_major_version, &os_minor_version, &os_bugfix_version);
-
 #if BUILDFLAG(IS_MAC)
   // A significant amount of web content breaks if the reported "Mac
   // OS X" major version number is greater than 10. Continue to report
@@ -392,15 +355,12 @@ std::string GetOSVersion(IncludeAndroidBuildNumber include_android_build_number,
     os_bugfix_version = 7;
   }
 #endif
-
 #endif
-
 #if BUILDFLAG(IS_ANDROID)
   std::string android_version_str = base::SysInfo::OperatingSystemVersion();
   std::string android_info_str =
       GetAndroidOSInfo(include_android_build_number, include_android_model);
 #endif
-
   base::StringAppendF(&os_version,
 #if BUILDFLAG(IS_WIN)
                       "%d.%d", os_major_version, os_minor_version
@@ -421,7 +381,6 @@ std::string GetOSVersion(IncludeAndroidBuildNumber include_android_build_number,
   );
   return os_version;
 }
-
 // Builds a User-agent compatible string that describes the OS and CPU type.
 // On Android, the string will only include the build number and model if
 // relevant enums indicate they should be included.
@@ -432,7 +391,6 @@ std::string BuildOSCpuInfo(
       GetOSVersion(include_android_build_number, include_android_model),
       BuildCpuInfo());
 }
-
 std::string BuildUserAgentFromProduct(const std::string& product) {
   std::string os_info;
   base::StringAppendF(&os_info, "%s%s", GetUserAgentPlatform().c_str(),
@@ -441,7 +399,6 @@ std::string BuildUserAgentFromProduct(const std::string& product) {
                           .c_str());
   return BuildUserAgentFromOSAndProduct(os_info, product);
 }
-
 // Internal function to handle return the full or "reduced" user agent string,
 // depending on the Reduce User-Agent reduction phase features.
 std::string GetUserAgentInternal() {
@@ -449,27 +406,22 @@ std::string GetUserAgentInternal() {
   if (base::CommandLine::ForCurrentProcess()->HasSwitch(kHeadless)) {
     product.insert(0, "Headless");
   }
-
 #if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
   if (base::CommandLine::ForCurrentProcess()->HasSwitch(kUseMobileUserAgent)) {
     product += " Mobile";
   }
 #endif
-
   return ShouldSendUserAgentUnifiedPlatform()
              ? BuildUnifiedPlatformUserAgentFromProduct(product)
              : BuildUserAgentFromProduct(product);
 }
-
 }  // namespace
-
 std::string GetProductAndVersion() {
   return base::FeatureList::IsEnabled(
              blink::features::kReduceUserAgentMinorVersion)
              ? version_info::GetProductNameAndVersionForReducedUserAgent()
              : version_info::GetProductNameAndVersionForUserAgent();
 }
-
 std::optional<std::string> GetUserAgentFromCommandLine() {
   base::CommandLine* command_line = base::CommandLine::ForCurrentProcess();
   if (command_line->HasSwitch(kUserAgent)) {
@@ -481,26 +433,21 @@ std::optional<std::string> GetUserAgentFromCommandLine() {
   }
   return std::nullopt;
 }
-
 std::string GetUserAgent() {
   std::optional<std::string> custom_ua = GetUserAgentFromCommandLine();
   if (custom_ua.has_value()) {
     return custom_ua.value();
   }
-
   return GetUserAgentInternal();
 }
-
 const blink::UserAgentBrandList GetUserAgentBrandMajorVersionList(
     std::optional<blink::UserAgentBrandVersion> additional_brand_version) {
   return GetUserAgentBrandMajorVersionListInternal(additional_brand_version);
 }
-
 const blink::UserAgentBrandList GetUserAgentBrandFullVersionList(
     std::optional<blink::UserAgentBrandVersion> additional_brand_version) {
   return GetUserAgentBrandFullVersionListInternal(additional_brand_version);
 }
-
 // Generate a pseudo-random permutation of the following brand/version pairs:
 //   1. The base project (i.e. Chromium)
 //   2. The browser brand, if available
@@ -515,11 +462,9 @@ blink::UserAgentBrandList GenerateBrandVersionList(
     blink::UserAgentBrandVersionType output_version_type,
     std::optional<blink::UserAgentBrandVersion> additional_brand_version) {
   DCHECK_GE(seed, 0);
-
   blink::UserAgentBrandVersion greasey_bv =
       GetGreasedUserAgentBrandVersion(seed, output_version_type);
   blink::UserAgentBrandVersion chromium_bv = {"Chromium", version};
-
   blink::UserAgentBrandList brand_version_list = {std::move(greasey_bv),
                                                   std::move(chromium_bv)};
   if (brand) {
@@ -528,10 +473,8 @@ blink::UserAgentBrandList GenerateBrandVersionList(
   if (additional_brand_version) {
     brand_version_list.emplace_back(additional_brand_version.value());
   }
-
   return ShuffleBrandList(brand_version_list, seed);
 }
-
 blink::UserAgentBrandVersion GetGreasedUserAgentBrandVersion(
     int seed,
     blink::UserAgentBrandVersionType output_version_type) {
@@ -550,7 +493,6 @@ blink::UserAgentBrandVersion GetGreasedUserAgentBrandVersion(
               ? base::StrCat({greasey_version, ".0.0.0"})
               : greasey_version};
 }
-
 bool GetMobileBitForUAMetadata() {
   // The mobile bit for UA-CH is true if the platform is iOS, or if it's
   // Android and not a desktop form factor, AND the kUseMobileUserAgent switch
@@ -561,14 +503,12 @@ bool GetMobileBitForUAMetadata() {
     return false;
   }
 #endif
-
 #if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
   return base::CommandLine::ForCurrentProcess()->HasSwitch(kUseMobileUserAgent);
 #else
   return false;
 #endif
 }
-
 std::string GetPlatformVersion() {
 #if BUILDFLAG(IS_ANDROID)
   // For Android XR or desktop form factors, report a non-empty platform
@@ -587,19 +527,16 @@ std::string GetPlatformVersion() {
     return std::string();
   }
 #endif
-
 #if BUILDFLAG(IS_WIN)
   return GetWindowsPlatformVersion();
 #elif BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_FUCHSIA)
   return std::string();
 #else
-
   int32_t major, minor, bugfix = 0;
   base::SysInfo::OperatingSystemVersionNumbers(&major, &minor, &bugfix);
   return base::StringPrintf("%d.%d.%d", major, minor, bugfix);
 #endif
 }
-
 std::string GetPlatformForUAMetadata() {
 #if BUILDFLAG(IS_ANDROID)
   if (base::android::device_info::is_desktop() ||
@@ -613,7 +550,6 @@ std::string GetPlatformForUAMetadata() {
                       : "Linux");
   }
 #endif
-
 #if BUILDFLAG(IS_MAC)
   // TODO(crbug.com/40704421): This can be removed/re-refactored once we use
   // "macOS" by default
@@ -631,16 +567,13 @@ std::string GetPlatformForUAMetadata() {
   return std::string(version_info::GetOSType());
 #endif
 }
-
 blink::UserAgentMetadata GetUserAgentMetadata(bool only_low_entropy_ch) {
   blink::UserAgentMetadata metadata;
-
   // Low entropy client hints.
   metadata.brand_version_list =
       GetUserAgentBrandMajorVersionListInternal(std::nullopt);
   metadata.mobile = GetMobileBitForUAMetadata();
   metadata.platform = GetPlatformForUAMetadata();
-
   // For users providing a valid user-agent override via the command line:
   // If kUACHOverrideBlank is enabled, set user-agent metadata with the
   // default blank values, otherwise return the default UserAgentMetadata values
@@ -653,11 +586,9 @@ blink::UserAgentMetadata GetUserAgentMetadata(bool only_low_entropy_ch) {
                ? blink::UserAgentMetadata()
                : metadata;
   }
-
   if (only_low_entropy_ch) {
     return metadata;
   }
-
   // High entropy client hints.
   metadata.brand_full_version_list =
       GetUserAgentBrandFullVersionListInternal(std::nullopt);
@@ -670,14 +601,12 @@ blink::UserAgentMetadata GetUserAgentMetadata(bool only_low_entropy_ch) {
   metadata.platform_version = GetPlatformVersion();
   return metadata;
 }
-
 std::vector<std::string> GetFormFactorsClientHint(
     const blink::UserAgentMetadata& metadata,
     bool is_mobile) {
   // By default, use "Mobile" or "Desktop" depending on the `mobile` bit.
   std::vector<std::string> form_factors = {
       is_mobile ? blink::kMobileFormFactor : blink::kDesktopFormFactor};
-
 #if BUILDFLAG(IS_ANDROID)
   if (base::android::device_info::is_xr()) {
     form_factors.push_back(blink::kXRFormFactor);
@@ -685,17 +614,14 @@ std::vector<std::string> GetFormFactorsClientHint(
 #endif  // BUILDFLAG(IS_ANDROID)
   return form_factors;
 }
-
 #if BUILDFLAG(IS_WIN)
 int GetHighestKnownUniversalApiContractVersionForTesting() {
   return kHighestKnownUniversalApiContractVersion;
 }
 #endif  // BUILDFLAG(IS_WIN)
-
 std::string GetUnifiedPlatformForTesting() {
   return GetUnifiedPlatform();
 }
-
 // Return the CPU architecture in Windows/Mac/POSIX/Fuchsia and the empty string
 // on Android or if unknown.
 std::string GetCpuArchitecture() {
@@ -744,7 +670,6 @@ std::string GetCpuArchitecture() {
   DLOG(WARNING) << "Unrecognized CPU Architecture";
   return std::string();
 }
-
 // Return the CPU bitness in Windows/Mac/POSIX/Fuchsia and the empty string
 // on Android.
 std::string GetCpuBitness() {
@@ -767,17 +692,14 @@ std::string GetCpuBitness() {
 #error Unsupported platform
 #endif
 }
-
 std::string BuildOSCpuInfoFromOSVersionAndCpuType(const std::string& os_version,
                                                   const std::string& cpu_type) {
   std::string os_cpu;
-
 #if !BUILDFLAG(IS_ANDROID) && BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_APPLE)
   // Should work on any Posix system.
   struct utsname unixinfo;
   uname(&unixinfo);
 #endif
-
 #if BUILDFLAG(IS_WIN)
   if (!cpu_type.empty()) {
     base::StringAppendF(&os_cpu, "Windows NT %s; %s", os_version.c_str(),
@@ -808,15 +730,12 @@ std::string BuildOSCpuInfoFromOSVersionAndCpuType(const std::string& os_version,
 #endif
   );
 #endif
-
   return os_cpu;
 }
-
 std::string BuildUnifiedPlatformUserAgentFromProduct(
     const std::string& product) {
   return BuildUserAgentFromOSAndProduct(GetUnifiedPlatform(), product);
 }
-
 std::string BuildModelInfo() {
 #if BUILDFLAG(IS_ANDROID)
   // Model information is not exposed on Android desktop unless
@@ -825,17 +744,14 @@ std::string BuildModelInfo() {
       base::android::device_info::is_desktop()) {
     return std::string();
   }
-
   // Only send the model information if on the release build of Android,
   // matching user agent behaviour.
   if (base::SysInfo::GetAndroidBuildCodename() == "REL") {
     return base::SysInfo::HardwareModelName();
   }
 #endif
-
   return std::string();
 }
-
 #if BUILDFLAG(IS_ANDROID)
 std::string BuildUserAgentFromProductAndExtraOSInfo(
     const std::string& product,
@@ -848,12 +764,10 @@ std::string BuildUserAgentFromProductAndExtraOSInfo(
                              extra_os_info});
   return BuildUserAgentFromOSAndProduct(os_info, product);
 }
-
 std::string GetAndroidOSInfo(
     IncludeAndroidBuildNumber include_android_build_number,
     IncludeAndroidModel include_android_model) {
   std::string android_info_str;
-
   // Send information about the device.
   bool semicolon_inserted = false;
   if (include_android_model == IncludeAndroidModel::Include) {
@@ -863,7 +777,6 @@ std::string GetAndroidOSInfo(
       semicolon_inserted = true;
     }
   }
-
   // Append the build ID.
   if (include_android_build_number == IncludeAndroidBuildNumber::Include) {
     std::string android_build_id = base::SysInfo::GetAndroidBuildID();
@@ -874,10 +787,8 @@ std::string GetAndroidOSInfo(
       android_info_str += " Build/" + android_build_id;
     }
   }
-
   return android_info_str;
 }
-
 std::string GetAndroidDesktopCpuArchitecture() {
   // TODO(crbug.com/433345971): Avoid hardcoding x86 when flag is disabled.
   if (base::FeatureList::IsEnabled(blink::features::kAndroidDesktopUACPUArch)) {
@@ -886,7 +797,6 @@ std::string GetAndroidDesktopCpuArchitecture() {
   return "x86";
 }
 #endif  // BUILDFLAG(IS_ANDROID)
-
 std::string BuildUserAgentFromOSAndProduct(const std::string& os_info,
                                            const std::string& product) {
   // Derived from Safari's UA string.
@@ -899,7 +809,6 @@ std::string BuildUserAgentFromOSAndProduct(const std::string& os_info,
                       os_info.c_str(), product.c_str());
   return user_agent;
 }
-
 bool IsWoW64() {
 #if BUILDFLAG(IS_WIN)
   base::win::OSInfo* os_info = base::win::OSInfo::GetInstance();
@@ -908,5 +817,4 @@ bool IsWoW64() {
   return false;
 #endif
 }
-
 }  // namespace embedder_support

@@ -70,6 +70,15 @@ TEST_F(PrefsUtilTest, GetAllowlistedPref) {
   EXPECT_TRUE(pref->value->GetBool());
 }
 
+#if !BUILDFLAG(IS_CHROMEOS)
+TEST_F(PrefsUtilTest, ImportDialogExtensionsPrefIsAllowlisted) {
+  std::optional<api::settings_private::PrefObject> pref =
+      prefs_util_->GetPref(::prefs::kImportDialogExtensions);
+  ASSERT_TRUE(pref.has_value());
+  EXPECT_EQ(pref->type, api::settings_private::PrefType::kBoolean);
+}
+#endif  // !BUILDFLAG(IS_CHROMEOS)
+
 TEST_F(PrefsUtilTest, SetAllowlistedPref) {
   base::Value value(true);
   EXPECT_EQ(prefs_util_->SetPref(::prefs::kShowHomeButton, &value),

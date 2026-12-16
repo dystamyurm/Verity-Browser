@@ -319,6 +319,25 @@ TEST_P(ThemeColorPickerHandlerSetThemeTest, SetTheme) {
   EXPECT_FALSE(theme->follow_device_theme);
 }
 
+TEST_P(ThemeColorPickerHandlerSetThemeTest, DefaultThemeUsesYellowSeed) {
+  ON_CALL(mock_theme_service(), GetUserColor())
+      .WillByDefault(testing::Return(std::optional<SkColor>()));
+  ON_CALL(mock_theme_service(), UsingDefaultTheme())
+      .WillByDefault(testing::Return(true));
+  ON_CALL(mock_theme_service(), UsingSystemTheme())
+      .WillByDefault(testing::Return(false));
+  ON_CALL(mock_theme_service(), UsingPolicyTheme())
+      .WillByDefault(testing::Return(false));
+  ON_CALL(mock_theme_service(), GetIsGrayscale())
+      .WillByDefault(testing::Return(false));
+  ON_CALL(mock_theme_service(), UsingDeviceTheme())
+      .WillByDefault(testing::Return(false));
+
+  theme_color_picker::mojom::ThemePtr theme = UpdateTheme();
+  ASSERT_TRUE(theme);
+  EXPECT_EQ(SkColorSetRGB(255, 249, 228), theme->seed_color);
+}
+
 TEST_P(ThemeColorPickerHandlerSetThemeTest, SetThemeColorSchemeGM3) {
   // Set mocks needed for UpdateTheme.
   CustomBackground custom_background;

@@ -35,7 +35,6 @@
 #include "chrome/browser/password_manager/password_change_service_factory.h"
 #include "chrome/browser/performance_manager/public/user_tuning/user_performance_tuning_manager.h"
 #include "chrome/browser/performance_manager/public/user_tuning/user_tuning_utils.h"
-#include "chrome/browser/personal_context/personal_context_eligibility_service_factory.h"
 #include "chrome/browser/preloading/preloading_features.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profile_manager.h"
@@ -43,7 +42,6 @@
 #include "chrome/browser/search_engines/template_url_service_factory.h"
 #include "chrome/browser/signin/identity_manager_factory.h"
 #include "chrome/browser/ssl/https_upgrades_util.h"
-#include "chrome/browser/subscription_eligibility/subscription_eligibility_service_factory.h"
 #include "chrome/browser/sync/sync_service_factory.h"
 #include "chrome/browser/ui/browser_element_identifiers.h"
 #include "chrome/browser/ui/hats/hats_service.h"
@@ -129,8 +127,6 @@
 #include "components/password_manager/core/common/password_manager_features.h"
 #include "components/performance_manager/public/features.h"
 #include "components/permissions/features.h"
-#include "components/personal_context/core/personal_context_eligibility_service.h"
-#include "components/personal_context/core/personal_context_types.h"
 #include "components/pref_registry/pref_registry_syncable.h"
 #include "components/prefs/pref_service.h"
 #include "components/regional_capabilities/regional_capabilities_service.h"
@@ -142,7 +138,6 @@
 #include "components/signin/public/base/signin_switches.h"
 #include "components/skills/features.h"
 #include "components/strings/grit/components_strings.h"
-#include "components/subscription_eligibility/subscription_eligibility_service.h"
 #include "components/sync/base/features.h"
 #include "components/universal_optout/features.h"
 #include "components/universal_optout/prefs.h"
@@ -250,6 +245,7 @@ void SettingsUI::RegisterProfilePrefs(
   registry->RegisterBooleanPref(prefs::kImportDialogHistory, true);
   registry->RegisterBooleanPref(prefs::kImportDialogSavedPasswords, true);
   registry->RegisterBooleanPref(prefs::kImportDialogSearchEngine, true);
+  registry->RegisterBooleanPref(prefs::kImportDialogExtensions, true);
 }
 
 SettingsUI::SettingsUI(content::WebUI* web_ui)
@@ -412,10 +408,8 @@ SettingsUI::SettingsUI(content::WebUI* web_ui)
 
 #if BUILDFLAG(ENABLE_COMPOSE)
   const bool compose_enabled = ComposeEnabling::IsEnabledForProfile(profile);
-  const bool compose_visible = ComposeEnabling::IsSettingVisible(profile);
 #else
   const bool compose_enabled = false;
-  const bool compose_visible = false;
 #endif  // BUILDFLAG(ENABLE_COMPOSE)
 
   html_source->AddBoolean(
@@ -423,22 +417,8 @@ SettingsUI::SettingsUI(content::WebUI* web_ui)
       compose_enabled && base::FeatureList::IsEnabled(
                              compose::features::kEnableComposeProactiveNudge));
 
-  auto* subscription_service = subscription_eligibility::
-      SubscriptionEligibilityServiceFactory::GetForProfile(profile);
-
-  const bool use_paid_tier =
-      subscription_service && subscription_service->GetAiSubscriptionTier() > 0;
-
-  html_source->AddBoolean(
-      "showGeminiPersonalContextLink",
-      base::FeatureList::IsEnabled(features::kGlicPersonalContext) &&
-          use_paid_tier);
-  html_source->AddBoolean(
-      "showInstructionLink",
-      (base::FeatureList::IsEnabled(features::kGlicPersonalContext) &&
-       !use_paid_tier) ||
-          (base::FeatureList::IsEnabled(features::kGlicGeminiInstructions) &&
-           !base::FeatureList::IsEnabled(features::kGlicPersonalContext)));
+  html_source->AddBoolean("showGeminiPersonalContextLink", false);
+  html_source->AddBoolean("showInstructionLink", false);
 
 #if BUILDFLAG(IS_CHROMEOS)
   const bool download_bubble_controlled_by_pref = false;
@@ -572,8 +552,7 @@ SettingsUI::SettingsUI(content::WebUI* web_ui)
 
   html_source->AddBoolean(
       "enableAutofillAiWalletPrivatePasses",
-      base::FeatureList::IsEnabled(
-          autofill::features::kAutofillAiWalletPrivatePasses));
+      false);
 
   html_source->AddBoolean(
       "enableWalletDisclosureNoticePublicPass",
@@ -582,7 +561,7 @@ SettingsUI::SettingsUI(content::WebUI* web_ui)
 
   html_source->AddBoolean(
       "enableInlineCueMenuContentSetting",
-      base::FeatureList::IsEnabled(features::kGlicSelectionPrompt));
+      false);
 
   // AI
   auto glic_enablement = glic::GlicEnabling::EnablementForProfile(profile);
@@ -610,75 +589,40 @@ SettingsUI::SettingsUI(content::WebUI* web_ui)
   const auto& autofill_client =
       *autofill::ContentAutofillClient::FromWebContents(
           web_ui->GetWebContents());
-  html_source->AddBoolean(
-      "showAutofillAiControl",
-      autofill::MayPerformAutofillAiAction(
-          autofill_client,
-          autofill::AutofillAiAction::kListEntityInstancesInSettings));
+  html_source->AddBoolean("showAutofillAiControl", false);
   auto* dictation_keyed_service =
       dictation::DictationKeyedService::Get(profile);
   bool show_dictation_control =
       dictation_keyed_service && dictation_keyed_service->IsEnabledAndReady();
 
   std::pair<const std::string_view, bool> optimization_guide_features[] = {
-      {"showComposeControl", compose_visible},
+      {"showComposeControl", false},
       {"showPasswordChangeControl",
        PasswordChangeServiceFactory::GetForProfile(profile) &&
            PasswordChangeServiceFactory::GetForProfile(profile)
                ->UserIsActivePasswordChangeUser()},
-      {"showAiSuggestionsControl",
-       base::FeatureList::IsEnabled(contextual_cueing::kContextualCueingV2)},
-      {"showInlineCueMenuControl",
-       base::FeatureList::IsEnabled(features::kGlicSelectionPrompt) &&
-           glic_enablement.ShouldShowSettingsPage()},
-      {"showSkillsSettingPage",
-       base::FeatureList::IsEnabled(features::kSkillsEnabled)},
-      {"showIndigoControl", base::FeatureList::IsEnabled(features::kIndigo)},
-      {"showGoogleSearchAiModeWorkspaceControl",
-       base::FeatureList::IsEnabled(features::kGoogleSearchAiModeWorkspace)},
+      {"showAiSuggestionsControl", false},
+      {"showInlineCueMenuControl", false},
+      {"showSkillsSettingPage", false},
+      {"showIndigoControl", false},
+      {"showGoogleSearchAiModeWorkspaceControl", false},
       {"showDictationControl", show_dictation_control},
   };
 
-  html_source->AddString("aiSuggestionsHelpCenterArticleLink",
-                         contextual_cueing::kHelpCenterArticleLink.Get());
+  html_source->AddBoolean("enableAiModeSearchSetting", false);
 
-  const bool enable_ai_mode_search =
-      contextual_tasks::ContextualTasksContextService::
-          GetIsSmartTabSharingEnabled(profile) &&
-      base::FeatureList::IsEnabled(
-          contextual_tasks::
-              kContextualTasksContextSmartTabSharingDefaultOnAvailability);
-  html_source->AddBoolean("enableAiModeSearchSetting", enable_ai_mode_search);
-
-  const bool show_ai_settings_for_testing = base::FeatureList::IsEnabled(
-      optimization_guide::features::kAiSettingsPageForceAvailable);
-
-  // Show the AI features section in the AI page if any of the AI features are
-  // enabled.
-  bool show_ai_features_section = show_ai_settings_for_testing;
   for (auto [name, visible] : optimization_guide_features) {
-    html_source->AddBoolean(name, visible || show_ai_settings_for_testing);
-    show_ai_features_section |= visible;
+    html_source->AddBoolean(name, visible);
   }
 
 #if BUILDFLAG(GOOGLE_CHROME_BRANDING)
-  // The On Device AI setting is always shown on branded builds.
-  // TODO(crbug.com/466442880): Grey out toggle based on device capability and
-  // enterprise policy.
-  html_source->AddBoolean(
-      "showOnDeviceAiAdvancedSettings",
-      base::FeatureList::IsEnabled(features::kOnDeviceModelAdvancedSettings));
-  show_ai_features_section = true;
+  html_source->AddBoolean("showOnDeviceAiAdvancedSettings", false);
 #endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING)
 
-  // Within the AI subpage are separate sections for Glic, for GEIC, and for all
-  // other AI features. The visibility of these is separately controlled, but
-  // we want to show the subpage if any of them are enabled.
-  html_source->AddBoolean("showAiPage", !ai_settings_section.empty() ||
-                                            show_ai_features_section ||
-                                            enable_ai_mode_search);
-  html_source->AddBoolean("showAiPageAiFeatureSection",
-                          show_ai_features_section);
+  // Verity disables the AI settings page and its entry points.
+  html_source->AddBoolean("showAiPage", false);
+  html_source->AddBoolean("showAiPageAiFeatureSection", false);
+  html_source->AddString("aiSuggestionsHelpCenterArticleLink", "");
 
   html_source->AddBoolean("replaceSyncPromosWithSignInPromos",
                           syncer::IsReplaceSyncPromosWithSignInPromosEnabled());
@@ -701,11 +645,7 @@ SettingsUI::SettingsUI(content::WebUI* web_ui)
   html_source->AddBoolean("enableSettingsSearch2026",
                           features::IsSettingsSearch2026Enabled());
 
-  personal_context::PersonalContextEligibilityService* eligibility_service =
-      PersonalContextEligibilityServiceFactory::GetForProfile(profile);
-  html_source->AddBoolean("showSuggestionsFromGeminiSettings",
-                          autofill::ShouldShowPersonalContextAutofillSetting(
-                              autofill_client, eligibility_service));
+  html_source->AddBoolean("showSuggestionsFromGeminiSettings", false);
   html_source->AddBoolean(
       "isAtMemoryEnabled",
       autofill::MayPerformAtMemoryAction(
@@ -958,21 +898,10 @@ void SettingsUI::CreateSettingsSearchHandler(
 }
 
 void SettingsUI::UpdateAiSettingsSection() {
-  // The visibility of the AI settings page section can change based on the user
-  // accepting the FRE. Propagate this state to the WebUI value used to display
-  // the settings page.
-  Profile* profile = Profile::FromWebUI(web_ui());
-  auto enablement = glic::GlicEnabling::EnablementForProfile(profile);
-
-  std::string_view ai_settings_section =
-      GetAiSettingsSection(profile, enablement);
-
   base::DictValue update;
-  update.Set("aiSettingsSection", ai_settings_section);
-  update.Set("glicDisallowedByAdmin", enablement.DisallowedByAdmin());
-  if (!ai_settings_section.empty()) {
-    update.Set("showAiPage", true);
-  }
+  update.Set("aiSettingsSection", "");
+  update.Set("glicDisallowedByAdmin", false);
+  update.Set("showAiPage", false);
 
   content::WebUIDataSource::Update(
       web_ui()->GetWebContents()->GetBrowserContext(),

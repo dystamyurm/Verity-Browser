@@ -78,6 +78,7 @@ export class SettingsImportDataDialogElement extends
     passwords: false,
     search: false,
     autofillFormData: false,
+    extensions: false,
   };
   private accessor noImportDataTypeSelected_: boolean = false;
   private accessor importStatus_: ImportDataStatus = ImportDataStatus.INITIAL;
@@ -139,6 +140,19 @@ export class SettingsImportDataDialogElement extends
     const changedPrivateProperties =
         changedProperties as Map<PropertyKey, unknown>;
     if (changedPrivateProperties.has('selected_')) {
+      if (this.selected_.extensions) {
+        for (const checkbox of
+                 this.shadowRoot.querySelectorAll('settings-checkbox')) {
+          if (checkbox.id === 'importDialogExtensions' &&
+              !checkbox.checked) {
+            checkbox.checked = true;
+            if (checkbox.pref) {
+              checkbox.sendPrefChange();
+            }
+            break;
+          }
+        }
+      }
       this.updateImportDataTypesSelected_();
     }
   }
@@ -148,9 +162,9 @@ export class SettingsImportDataDialogElement extends
   }
 
   protected updateImportDataTypesSelected_() {
-    const checkboxes = this.shadowRoot.querySelectorAll(
-        'settings-checkbox[checked]:not([hidden])');
-    this.noImportDataTypeSelected_ = checkboxes.length === 0;
+    const checkboxes = this.shadowRoot.querySelectorAll('settings-checkbox');
+    this.noImportDataTypeSelected_ = !Array.from(checkboxes).some(
+        checkbox => checkbox.checked && !checkbox.hidden);
   }
 
   /**

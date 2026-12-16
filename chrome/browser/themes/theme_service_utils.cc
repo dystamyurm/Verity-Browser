@@ -17,6 +17,9 @@ bool CurrentThemeIsGrayscale(const PrefService* pref_service) {
 }
 
 std::optional<SkColor> CurrentThemeUserColor(const PrefService* pref_service) {
+  if (pref_service->FindPreference(prefs::kUserColor)->IsDefaultValue()) {
+    return std::nullopt;
+  }
   const SkColor user_color = pref_service->GetInteger(prefs::kUserColor);
   return user_color == SK_ColorTRANSPARENT ? std::nullopt
                                            : std::make_optional(user_color);

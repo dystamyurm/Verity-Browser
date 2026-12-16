@@ -1,0 +1,40 @@
+# Copyright 2026 The Chromium Authors
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+import("//ui/webui/resources/tools/build_webui.gni")
+
+build_webui("resources") {
+  grd_prefix = "mybrowser"
+  static_files = [
+    "new_tab_page.css",
+    "new_tab_page.html",
+  ]
+  ts_files = [ "new_tab_page.ts" ]
+}
+
+source_set("ui") {
+  sources = [ "mybrowser_new_tab_page_ui.cc" ]
+  public = [ "mybrowser_new_tab_page_ui.h" ]
+  public_deps = [ "//content/public/browser" ]
+  deps = [
+    ":resources",
+    "//chrome/browser/profiles:profile",
+    "//chrome/common:constants",
+    "//ui/webui",
+  ]
+}
+
+source_set("brave_extension_transfer") {
+  sources = [
+    "brave_extension_import_loader.cc",
+    "brave_extension_import_loader.h",
+    "brave_extension_transfer.cc",
+    "brave_extension_transfer.h",
+  ]
+  deps = [
+    "//base",
+    "//chrome/browser/extensions:external_loader",
+    "//extensions/browser",
+  ]
+}

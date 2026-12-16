@@ -35,6 +35,7 @@
 #include "components/strings/grit/components_strings.h"
 #include "components/variations/service/variations_service.h"
 #include "components/version_info/version_info.h"
+#include "components/version_info/version_info_with_user_agent.h"
 #include "components/webui/version/version_handler_helper.h"
 #include "components/webui/version/version_ui_constants.h"
 #include "content/public/browser/url_data_source.h"
@@ -147,6 +148,16 @@ std::string_view GetVersionInformationalSuffix() {
 #endif
 }
 
+std::string GetVersionNumberForUi() {
+  const std::string product_version =
+      version_info::GetProductNameAndVersionForUserAgent();
+  constexpr std::string_view kVerityProductPrefix = "Verity Browser/";
+  if (base::StartsWith(product_version, kVerityProductPrefix)) {
+    return product_version.substr(kVerityProductPrefix.size());
+  }
+  return std::string(version_info::GetVersionNumber());
+}
+
 }  // namespace
 
 VersionUI::VersionUI(content::WebUI* web_ui)
@@ -248,7 +259,7 @@ void VersionUI::AddVersionDetailStrings(content::WebUIDataSource* html_source) {
 
   // Data strings.
   html_source->AddString(version_ui::kVersion,
-                         version_info::GetVersionNumber());
+                         GetVersionNumberForUi());
   html_source->AddString(version_ui::kVersionSuffix,
                          GetVersionInformationalSuffix());
 
@@ -340,7 +351,7 @@ void VersionUI::AddVersionDetailStrings(content::WebUIDataSource* html_source) {
 std::u16string VersionUI::GetAnnotatedVersionStringForUi() {
   return l10n_util::GetStringFUTF16(
       IDS_SETTINGS_ABOUT_PAGE_BROWSER_VERSION,
-      base::UTF8ToUTF16(version_info::GetVersionNumber()),
+      base::UTF8ToUTF16(GetVersionNumberForUi()),
       base::UTF8ToUTF16(GetVersionInformationalSuffix()),
       l10n_util::GetStringUTF16(version_info::IsOfficialBuild()
                                     ? IDS_VERSION_UI_OFFICIAL

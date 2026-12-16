@@ -517,6 +517,8 @@ source_set("extensions") {
     "//chrome/browser/enterprise",
     "//chrome/browser/enterprise/connectors/reporting",
     "//chrome/browser/extensions:external_loader",
+    "//chrome/browser/mybrowser:brave_extension_transfer",
+    "//chrome/browser/extensions/default_extensions",
     "//chrome/browser/extensions/api:api_registration",
     "//chrome/browser/favicon",
     "//chrome/browser/gcm",

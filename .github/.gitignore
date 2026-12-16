@@ -1,6 +1,7 @@
 # Local Copilot configuration.
 /copilot-instructions.md
 /lsp.json
+/out
 
 # Local Copilot instructions. Shared files must be explicitly allowed.
 /instructions/*

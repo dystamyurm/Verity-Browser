@@ -234,6 +234,7 @@ source_set("impl") {
     "//chrome/browser/media",
     "//chrome/browser/media/prefs",
     "//chrome/browser/metrics",
+    "//chrome/browser/mybrowser:brave_extension_transfer",
     "//chrome/browser/metrics/critical_user_journeys",
     "//chrome/browser/net",
     "//chrome/browser/obsolete_system",

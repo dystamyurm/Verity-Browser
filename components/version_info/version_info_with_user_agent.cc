@@ -4,17 +4,14 @@
 
 #include "components/version_info/version_info_with_user_agent.h"
 
-#include "base/strings/strcat.h"
-#include "base/version_info/version_info.h"
-
 namespace version_info {
 
 std::string GetProductNameAndVersionForReducedUserAgent() {
-  return base::StrCat({"Chrome/", GetMajorVersionNumber(), ".0.0.0"});
+  return "Verity Browser/1";
 }
 
 std::string GetProductNameAndVersionForUserAgent() {
-  return base::StrCat({"Chrome/", GetVersionNumber()});
+  return "Verity Browser/1";
 }
 
 }  // namespace version_info

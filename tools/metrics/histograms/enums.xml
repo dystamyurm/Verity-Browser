@@ -5862,6 +5862,7 @@ shown properly on the user-facing crash UI.
     A bookmarks.html file
   </int>
   <int value="7" label="IMPORTER_METRICS_EDGE">Edge (Windows-only)</int>
+  <int value="8" label="IMPORTER_METRICS_BRAVE">Brave (Windows-only)</int>
 </enum>
 
 <enum name="InactiveFrameDisallowActivationReason">

@@ -37,6 +37,7 @@ chromium-metrics-reviews@google.com.
   <variant name="AnnotationStorage" summary="AnnotationStorage"/>
   <variant name="ArcContentUrlDatabase" summary="ArcContentUrlDatabase"/>
   <variant name="BackgroundRequestQueue" summary="BackgroundRequestQueue"/>
+  <variant name="BraveImporter" summary="BraveImporter"/>
   <variant name="BrowsingTopics" summary="BrowsingTopics"/>
   <variant name="CdmStorage" summary="CdmStorage"/>
   <variant name="Chromoting" summary="Chromoting"/>

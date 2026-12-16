@@ -191,7 +191,7 @@ BASE_FEATURE(kAutofillAiEditEntitiesFromSaveUpdatePrompt,
 // Both the allowlist and the blocklist are expected to consist of
 // comma-separated uppercase two-digit country codes (see documentation of
 // `GeoIpCountryCode`.)
-BASE_FEATURE(kAutofillAiIgnoreGeoIp, base::FEATURE_ENABLED_BY_DEFAULT);
+BASE_FEATURE(kAutofillAiIgnoreGeoIp, base::FEATURE_DISABLED_BY_DEFAULT);
 
 BASE_FEATURE_PARAM(std::string,
                    kAutofillAiIgnoreGeoIpAllowlist,
@@ -210,7 +210,7 @@ BASE_FEATURE(kAutofillAiLimitSuggestionWidth,
 
 // If enabled, Autofill AI will use a new update prompt on Desktop that shows
 // both the previous and the new value of an updated entity attribute.
-BASE_FEATURE(kAutofillAiNewUpdatePrompt, base::FEATURE_ENABLED_BY_DEFAULT);
+BASE_FEATURE(kAutofillAiNewUpdatePrompt, base::FEATURE_DISABLED_BY_DEFAULT);
 
 // If enabled, Autofill AI filling suggestion do not have an icon.
 BASE_FEATURE(kAutofillAiNoFillingIconsExperiment,
@@ -222,7 +222,7 @@ BASE_FEATURE(kAutofillAiOnlineModelToggleNewTitle,
              base::FEATURE_ENABLED_BY_DEFAULT);
 
 // If enabled, AutofillAi supports order entities.
-BASE_FEATURE(kAutofillAiOrder, base::FEATURE_ENABLED_BY_DEFAULT);
+BASE_FEATURE(kAutofillAiOrder, base::FEATURE_DISABLED_BY_DEFAULT);
 
 // When inference through the non-PI AutofillAi online model is run (implying
 // that AutofillAiUsePrivateAi is disabled) and this flag is enabled, an
@@ -262,7 +262,7 @@ BASE_FEATURE_PARAM(
 
 // If enabled, the client may trigger the server model for AutofillAI type
 // predictions.
-DEFINE_FEATURE_WITH_MOBILE_COUNTRY_RESTRICTION(kAutofillAiServerModel);
+BASE_FEATURE(kAutofillAiServerModel, base::FEATURE_DISABLED_BY_DEFAULT);
 
 // The maximum duration for which an AutofillAI server model response is kept in
 // the local cache. NOTE: It is advisable to choose a value that is at least as
@@ -312,7 +312,7 @@ BASE_FEATURE_PARAM(bool,
                    true);
 
 // If enabled, AutofillAi supports shipment entities.
-BASE_FEATURE(kAutofillAiShipment, base::FEATURE_ENABLED_BY_DEFAULT);
+BASE_FEATURE(kAutofillAiShipment, base::FEATURE_DISABLED_BY_DEFAULT);
 
 #if BUILDFLAG(IS_ANDROID)
 // If enabled, the user is notified about a failure to upstream data to Wallet
@@ -353,10 +353,8 @@ BASE_FEATURE(kAutofillAiUsePrivateAi, base::FEATURE_DISABLED_BY_DEFAULT);
 DEFINE_FEATURE_WITH_MOBILE_COUNTRY_RESTRICTION(
     kAutofillAiVoteForFormatStringsForFlightNumbers);
 
-// If enabled, AutofillAi supports flight reservation entities from Google
-// Wallet.
-DEFINE_FEATURE_WITH_MOBILE_COUNTRY_RESTRICTION(
-    kAutofillAiWalletFlightReservation);
+BASE_FEATURE(kAutofillAiWalletFlightReservation,
+             base::FEATURE_DISABLED_BY_DEFAULT);
 
 // Enables the 2026 Autofill AI Wallet Pass Branding Updates.
 BASE_FEATURE(kAutofillAiWalletPassBranding2026,
@@ -369,15 +367,8 @@ BASE_FEATURE_PARAM(int,
                    0);
 
 // If enabled, AutofillAi supports private passes entities from Google Wallet.
-#if BUILDFLAG(IS_IOS)
-BASE_FEATURE_WITH_COUNTRY_RESTRICTIONS(kAutofillAiWalletPrivatePasses,
-                                       base::FEATURE_ENABLED_FOR_COUNTRIES,
-                                       "us");
-#else
-BASE_FEATURE_WITH_COUNTRY_RESTRICTIONS(kAutofillAiWalletPrivatePasses,
-                                       base::FEATURE_DISABLED_FOR_COUNTRIES,
-                                       WALLET_UNSUPPORTED_COUNTRIES);
-#endif
+BASE_FEATURE(kAutofillAiWalletPrivatePasses,
+             base::FEATURE_DISABLED_BY_DEFAULT);
 
 // When enabled, account-related eligibility criteria (minor status, location)
 // are determined based on a capability, rather than approximated through
@@ -402,13 +393,11 @@ BASE_FEATURE(kAutofillAiWalletServerProvidedDeepLink,
 // TODO(crbug.com/542022094): Clean up when launched.
 BASE_FEATURE(kAutofillAiWalletShopping, base::FEATURE_DISABLED_BY_DEFAULT);
 
-// If enabled, AutofillAi supports vehicle registration entities from Google
-// Wallet.
-DEFINE_FEATURE_WITH_MOBILE_COUNTRY_RESTRICTION(
-    kAutofillAiWalletVehicleRegistration);
+BASE_FEATURE(kAutofillAiWalletVehicleRegistration,
+             base::FEATURE_DISABLED_BY_DEFAULT);
 
 // Enables the second iteration AutofillAI.
-DEFINE_FEATURE_WITH_MOBILE_COUNTRY_RESTRICTION(kAutofillAiWithDataSchema);
+BASE_FEATURE(kAutofillAiWithDataSchema, base::FEATURE_DISABLED_BY_DEFAULT);
 
 // When enabled, autofill will fill not skip filling fields that had an initial
 // value which was modified.

@@ -531,7 +531,7 @@ TEST_P(InstallStaticUtilTest, GetBaseAppId) {
 #else
   // The base app ids for the brand's install modes; parallel to kInstallModes.
   static constexpr auto kBaseAppIds = std::to_array<const wchar_t*>({
-      L"Chromium",
+      L"VerityBrowser",
   });
 #endif
   static_assert(std::size(kBaseAppIds) == NUM_INSTALL_MODES,

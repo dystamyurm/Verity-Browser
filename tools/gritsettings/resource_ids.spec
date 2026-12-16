@@ -195,6 +195,10 @@
   # END chrome/browser section.
 
   # START chrome/ WebUI resources section
+  "<(SHARED_INTERMEDIATE_DIR)/chrome/browser/mybrowser/resources.grd": {
+    "META": {"sizes": {"includes": [10]}},
+    "includes": [2690],
+  },
   "<(SHARED_INTERMEDIATE_DIR)/chrome/browser/resources/about_sys/resources.grd": {
     # Big alignment at start of section.
     "META": {"align": 100, "sizes": {"includes": [10]}},

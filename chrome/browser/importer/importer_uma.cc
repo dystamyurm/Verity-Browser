@@ -24,6 +24,7 @@ enum ImporterTypeMetrics {
   IMPORTER_METRICS_BOOKMARKS_FILE = 6,
 #if BUILDFLAG(IS_WIN)
   IMPORTER_METRICS_EDGE = 7,
+  IMPORTER_METRICS_BRAVE = 8,
 #endif
 
   // Insert new values here. Never remove any existing values, as this enum is
@@ -46,6 +47,9 @@ void LogImporterUseToMetrics(const std::string& metric_postfix,
       break;
     case user_data_importer::TYPE_EDGE:
       metrics_type = IMPORTER_METRICS_EDGE;
+      break;
+    case user_data_importer::TYPE_BRAVE:
+      metrics_type = IMPORTER_METRICS_BRAVE;
       break;
 #endif
     case user_data_importer::TYPE_FIREFOX:

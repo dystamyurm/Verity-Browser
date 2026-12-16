@@ -1248,6 +1248,8 @@ void AddImportDataStrings(content::WebUIDataSource* html_source) {
       {"importSearch", IDS_SETTINGS_IMPORT_SEARCH_ENGINES_CHECKBOX},
       {"importAutofillFormData",
        IDS_SETTINGS_IMPORT_AUTOFILL_FORM_DATA_CHECKBOX},
+      {"importExtensions", IDS_SETTINGS_IMPORT_EXTENSIONS_CHECKBOX},
+      {"importExtensionsHelp", IDS_SETTINGS_IMPORT_EXTENSIONS_HELP},
       {"importChooseFile", IDS_SETTINGS_IMPORT_CHOOSE_FILE},
       {"importCommit", IDS_SETTINGS_IMPORT_COMMIT},
       {"noProfileFound", IDS_SETTINGS_IMPORT_NO_PROFILE_FOUND},

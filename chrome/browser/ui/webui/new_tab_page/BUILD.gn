@@ -93,6 +93,7 @@ source_set("impl") {
     "//chrome/browser/desktop_to_mobile_promos:utils",
     "//chrome/browser/enterprise",
     "//chrome/browser/new_tab_page",
+    "//chrome/browser/mybrowser:ui",
     "//chrome/browser/new_tab_page:impl",
     "//chrome/browser/new_tab_page/modules/file_suggestion:mojo_bindings",
     "//chrome/browser/new_tab_page/modules/v2/calendar:mojo_bindings",

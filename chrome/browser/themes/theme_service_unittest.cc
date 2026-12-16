@@ -772,6 +772,8 @@ TEST_P(ColorProviderTest, OmniboxContrast) {
 // toolkit accent). Otherwise, the baseline palette is used.
 TEST_P(ColorProviderTest, SystemThemeUsesNativeUserColor) {
   constexpr SkColor kAccent = SkColorSetRGB(0xE9, 0x54, 0x20);
+  profile()->GetPrefs()->SetInteger(prefs::kUserColor,
+                                    SK_ColorTRANSPARENT);
   ui::ColorProviderKey base_key;
   base_key.user_color = kAccent;
   base_key.user_color_source = ui::ColorProviderKey::UserColorSource::kAccent;
@@ -791,6 +793,19 @@ TEST_P(ColorProviderTest, SystemThemeUsesNativeUserColor) {
   }
 #endif
 }
+
+#if BUILDFLAG(IS_WIN)
+TEST_P(ColorProviderTest, DefaultThemeUsesYellowColor) {
+  theme_service()->UseDefaultTheme();
+  theme_service()->UseDeviceTheme(false);
+
+  const ui::ColorProviderKey key =
+      GetColorProviderKey(ui::ColorProviderKey(), profile());
+  EXPECT_EQ(key.user_color, SkColorSetRGB(255, 249, 228));
+  EXPECT_EQ(key.user_color_source,
+            ui::ColorProviderKey::UserColorSource::kAccent);
+}
+#endif
 
 // Sets and unsets themes using the BrowserThemeColor policy.
 TEST_P(ThemeServiceTest, PolicyThemeColorSet) {

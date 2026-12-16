@@ -9,7 +9,9 @@
 
 #include <memory>
 
+#include "base/files/file_path.h"
 #include "base/memory/raw_ptr.h"
+#include "base/memory/weak_ptr.h"
 #include "chrome/browser/importer/importer_progress_observer.h"
 #include "chrome/browser/ui/webui/settings/settings_page_ui_handler.h"
 #include "components/user_data_importer/common/importer_data_types.h"
@@ -54,6 +56,7 @@ class ImportDataHandler : public SettingsPageUIHandler,
   void HandleImportFromBookmarksFile(const base::ListValue& args);
 
   void SendBrowserProfileData(const std::string& callback_id);
+  void OnBraveExtensionTransferFinished(bool succeeded);
 
   // importer::ImporterProgressObserver:
   void ImportStarted() override;
@@ -73,8 +76,12 @@ class ImportDataHandler : public SettingsPageUIHandler,
 
   bool import_did_succeed_{false};
   bool importer_list_loaded_{false};
+  bool brave_extension_transfer_requested_{false};
+  base::FilePath brave_extension_source_path_;
+  base::FilePath brave_extension_target_path_;
 
   scoped_refptr<ui::SelectFileDialog> select_file_dialog_;
+  base::WeakPtrFactory<ImportDataHandler> weak_ptr_factory_{this};
 };
 
 }  // namespace settings

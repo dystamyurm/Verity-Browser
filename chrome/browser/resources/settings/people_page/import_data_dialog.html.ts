@@ -67,6 +67,15 @@ export function getHtml(this: SettingsImportDataDialogElement) {
             pref-key="import_dialog_autofill_form_data"
             label="$i18n{importAutofillFormData}" no-set-pref>
         </settings-checkbox>
+        <settings-checkbox id="importDialogExtensions"
+            ?hidden="${!this.selected_.extensions}"
+            pref-key="import_dialog_extensions"
+            label="$i18n{importExtensions}" no-set-pref>
+        </settings-checkbox>
+        <div class="description"
+            ?hidden="${!this.selected_.extensions}">
+          $i18n{importExtensionsHelp}
+        </div>
       </div>
     </div>
   </div>

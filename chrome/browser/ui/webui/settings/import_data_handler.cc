@@ -17,12 +17,14 @@
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
 #include "base/strings/utf_string_conversions.h"
+#include "base/task/thread_pool.h"
 #include "base/threading/thread_restrictions.h"
 #include "base/values.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/importer/external_process_importer_host.h"
 #include "chrome/browser/importer/importer_list.h"
 #include "chrome/browser/importer/importer_uma.h"
+#include "chrome/browser/mybrowser/brave_extension_transfer.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/browser_window.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
@@ -76,6 +78,7 @@ void ImportDataHandler::RegisterMessages() {
 }
 
 void ImportDataHandler::OnJavascriptDisallowed() {
+  weak_ptr_factory_.InvalidateWeakPtrs();
   // Cancels outstanding profile list detections.
   importer_list_.reset();
 
@@ -110,6 +113,13 @@ void ImportDataHandler::StartImport(
   importer_host_ = new ExternalProcessImporterHost();
   importer_host_->set_observer(this);
   Profile* profile = Profile::FromWebUI(web_ui());
+  brave_extension_transfer_requested_ =
+      (imported_items & user_data_importer::EXTENSIONS) != 0;
+  if (brave_extension_transfer_requested_) {
+    CHECK_EQ(source_profile.importer_type, user_data_importer::TYPE_BRAVE);
+    brave_extension_source_path_ = source_profile.source_path;
+    brave_extension_target_path_ = profile->GetPath();
+  }
   importer_host_->StartImportSettings(source_profile, profile, imported_items,
                                       new ProfileWriter(profile));
 
@@ -149,6 +159,9 @@ void ImportDataHandler::HandleImportData(const base::ListValue& args) {
   }
   if (*type_dict.FindBool(prefs::kImportDialogSearchEngine)) {
     selected_items |= user_data_importer::SEARCH_ENGINES;
+  }
+  if (*type_dict.FindBool(prefs::kImportDialogExtensions)) {
+    selected_items |= user_data_importer::EXTENSIONS;
   }
 
   const user_data_importer::SourceProfile& source_profile =
@@ -231,6 +244,8 @@ void ImportDataHandler::SendBrowserProfileData(const std::string& callback_id) {
     browser_profile.Set(
         "autofillFormData",
         (browser_services & user_data_importer::AUTOFILL_FORM_DATA) != 0);
+    browser_profile.Set(
+        "extensions", (browser_services & user_data_importer::EXTENSIONS) != 0);
 
     browser_profiles.Append(std::move(browser_profile));
   }
@@ -261,9 +276,32 @@ void ImportDataHandler::ImportEnded() {
   importer_host_->set_observer(nullptr);
   importer_host_ = nullptr;
 
+  if (brave_extension_transfer_requested_) {
+    brave_extension_transfer_requested_ = false;
+    if (!base::ThreadPool::PostTaskAndReplyWithResult(
+            FROM_HERE, {base::MayBlock()},
+            base::BindOnce(&mybrowser::TransferBraveExtensions,
+                           brave_extension_source_path_,
+                           brave_extension_target_path_),
+            base::BindOnce(
+                &ImportDataHandler::OnBraveExtensionTransferFinished,
+                weak_ptr_factory_.GetWeakPtr()))) {
+      OnBraveExtensionTransferFinished(false);
+    }
+    return;
+  }
+
   FireWebUIListener("import-data-status-changed",
                     base::Value(import_did_succeed_ ? kImportStatusSucceeded
                                                     : kImportStatusFailed));
+}
+
+void ImportDataHandler::OnBraveExtensionTransferFinished(bool succeeded) {
+  CHECK_CURRENTLY_ON(BrowserThread::UI, base::NotFatalUntil::M162);
+  FireWebUIListener(
+      "import-data-status-changed",
+      base::Value(import_did_succeed_ && succeeded ? kImportStatusSucceeded
+                                                   : kImportStatusFailed));
 }
 
 void ImportDataHandler::FileSelected(const ui::SelectedFileInfo& file,

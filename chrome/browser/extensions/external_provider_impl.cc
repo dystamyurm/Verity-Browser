@@ -39,6 +39,7 @@
 #include "chrome/browser/extensions/external_pref_loader.h"
 #include "chrome/browser/extensions/forced_extensions/install_stage_tracker_factory.h"
 #include "chrome/browser/extensions/initial_external_extension_loader.h"
+#include "chrome/browser/mybrowser/brave_extension_import_loader.h"
 #include "chrome/browser/policy/profile_policy_connector.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profiles_state.h"
@@ -893,6 +894,23 @@ void ExternalProviderImpl::CreateExternalProviders(
         bundled_extension_creation_flags));
 #endif
 #if BUILDFLAG(IS_WIN)
+    auto brave_import_provider = std::make_unique<ExternalProviderImpl>(
+        service,
+        mybrowser::CreateBraveExtensionImportLoader(profile->GetPath()),
+        profile, ManifestLocation::kExternalPref,
+        ManifestLocation::kExternalPrefDownload,
+        Extension::FROM_WEBSTORE | Extension::WAS_INSTALLED_BY_DEFAULT);
+    brave_import_provider->set_auto_acknowledge(true);
+    provider_list->push_back(std::move(brave_import_provider));
+
+    provider_list->push_back(std::make_unique<ExternalProviderImpl>(
+        service,
+        base::MakeRefCounted<ExternalPrefLoader>(
+            chrome::DIR_EXTERNAL_EXTENSIONS, ExternalPrefLoader::NONE, nullptr),
+        profile, ManifestLocation::kExternalPref,
+        ManifestLocation::kExternalPrefDownload,
+        Extension::FROM_WEBSTORE | Extension::WAS_INSTALLED_BY_DEFAULT));
+
     auto registry_provider = std::make_unique<ExternalProviderImpl>(
         service, new ExternalRegistryLoader, profile,
         ManifestLocation::kExternalRegistry,

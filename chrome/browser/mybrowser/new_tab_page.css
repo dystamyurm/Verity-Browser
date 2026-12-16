@@ -1,0 +1,86 @@
+html {
+  color-scheme: light dark;
+  font-family: sans-serif;
+}
+
+body {
+  align-items: center;
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  min-height: 100vh;
+}
+
+main {
+  max-width: 760px;
+  padding: 32px;
+  text-align: center;
+  width: 100%;
+}
+
+#clock {
+  font-size: clamp(48px, 12vw, 96px);
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 32px;
+}
+
+form {
+  display: flex;
+  gap: 8px;
+  margin: 0 auto 32px;
+  max-width: 600px;
+}
+
+input {
+  border: 1px solid currentColor;
+  border-radius: 24px;
+  flex: 1;
+  font: inherit;
+  min-width: 0;
+  padding: 14px 18px;
+}
+
+button {
+  border: 0;
+  border-radius: 24px;
+  cursor: pointer;
+  font: inherit;
+  padding: 0 20px;
+}
+
+nav {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(3, 1fr);
+  margin: auto;
+  max-width: 600px;
+}
+
+nav a {
+  border: 1px solid currentColor;
+  border-radius: 12px;
+  color: inherit;
+  padding: 18px 8px;
+  text-decoration: none;
+}
+
+nav a:focus-visible,
+nav a:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.visually-hidden {
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+@media (max-width: 520px) {
+  nav {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

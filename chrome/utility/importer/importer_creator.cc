@@ -11,6 +11,7 @@
 
 #if BUILDFLAG(IS_WIN)
 #include "chrome/common/importer/edge_importer_utils_win.h"
+#include "chrome/utility/importer/brave/brave_importer.h"
 #include "chrome/utility/importer/edge_importer_win.h"
 #include "chrome/utility/importer/ie_importer_win.h"
 #endif
@@ -33,6 +34,8 @@ scoped_refptr<Importer> CreateImporterByType(
       if (IsEdgeFavoritesLegacyMode())
         return new IEImporter();
       return new EdgeImporter();
+    case user_data_importer::TYPE_BRAVE:
+      return new BraveImporter();
 #endif
     case user_data_importer::TYPE_BOOKMARKS_FILE:
       return new BookmarksFileImporter();

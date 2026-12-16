@@ -30,6 +30,7 @@ group("resources") {
 
   if (enable_webui_ntp) {
     public_deps += [
+      "//chrome/browser/mybrowser:resources",
       "new_tab_page:resources",
       "new_tab_page/untrusted:resources",
       "new_tab_page_instant:resources",

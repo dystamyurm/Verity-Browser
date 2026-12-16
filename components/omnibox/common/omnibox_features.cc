@@ -219,7 +219,7 @@ BASE_FEATURE(kOmniboxDisableTabsForCanvas, ENABLED);
 BASE_FEATURE(kOmniboxAimOpenInNewTab, DISABLED);
 
 // Enables the AIM entrypoint for third party search engines.
-BASE_FEATURE(kAim3pEntrypoint, ENABLED);
+BASE_FEATURE(kAim3pEntrypoint, DISABLED);
 const base::FeatureParam<bool> kAim3pEntrypointDebug{
     &kAim3pEntrypoint, "Aim3pEntrypointDebug", false};
 

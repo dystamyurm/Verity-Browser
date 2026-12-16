@@ -27,6 +27,7 @@ enum ImporterType {
   TYPE_BOOKMARKS_FILE = 5,  // Identifies a 'bookmarks.html' file.
 #if BUILDFLAG(IS_WIN)
   TYPE_EDGE = 6,
+  TYPE_BRAVE = 7,
 #endif
 };
 

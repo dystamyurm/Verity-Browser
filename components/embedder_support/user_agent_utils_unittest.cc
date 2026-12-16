@@ -26,7 +26,6 @@
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/user_agent/user_agent_brand_version_type.h"
 #include "third_party/blink/public/common/user_agent/user_agent_metadata.h"
-#include "third_party/re2/src/re2/re2.h"
 
 #if BUILDFLAG(IS_IOS)
 #include "ui/base/device_form_factor.h"
@@ -51,12 +50,6 @@
 namespace embedder_support {
 
 namespace {
-
-// A regular expression that matches Chrome/{major_version}.{minor_version} in
-// the User-Agent string, where the first capture is the {major_version} and the
-// second capture is the {minor_version}.
-static constexpr char kChromeProductVersionRegex[] =
-    "Chrome/([0-9]+).([0-9]+).([0-9]+).([0-9]+)";
 
 #if BUILDFLAG(IS_WIN)
 
@@ -140,11 +133,8 @@ bool ContainsBrandVersion(const blink::UserAgentBrandList& brand_list,
 
 class UserAgentUtilsTest : public testing::Test {
  public:
-  // The minor version in the reduced UA string is always "0.0.0".
-  static constexpr char kReducedMinorVersion[] = "0.0.0";
-  // The suffix added after "Chrome/<major_version>.0.0.0" and before
-  // "Safari/537.36" in the user agent string when the kUseMobileUserAgent
-  // switch is enabled.
+  // The suffix added after "Verity Browser/1" in the user agent string when
+  // the kUseMobileUserAgent switch is enabled.
   static constexpr char kMobileProductSuffix[] = "Mobile ";
 
   std::string GenerateExpectedUserAgent(
@@ -173,33 +163,22 @@ class UserAgentUtilsTest : public testing::Test {
 #error Unsupported platform
 #endif
 
+#if BUILDFLAG(IS_WIN)
+    return base::StringPrintf(
+        "Mozilla/5.0 (%s) Verity Browser/1 %s",
+        kExpectedPlatform, product_suffix.c_str());
+#else
     return base::StringPrintf(
         "Mozilla/5.0 (%s) AppleWebKit/537.36 (KHTML, like Gecko) "
-        "Chrome/%d.0.0.0 %sSafari/537.36",
-        kExpectedPlatform, version_info::GetMajorVersionNumberAsInt(),
-        product_suffix.c_str());
-  }
-
-  std::string GetUserAgentMinorVersion(const std::string& user_agent_value) {
-    // A regular expression that matches Chrome/{major_version}.{minor_version}
-    // in the User-Agent string, where the {minor_version} is captured.
-    static constexpr char kChromeVersionRegex[] =
-        "Chrome/[0-9]+\\.([0-9]+\\.[0-9]+\\.[0-9]+)";
-    std::string minor_version;
-    EXPECT_TRUE(re2::RE2::PartialMatch(user_agent_value, kChromeVersionRegex,
-                                       &minor_version));
-    return minor_version;
+        "Verity Browser/1 %sSafari/537.36",
+        kExpectedPlatform, product_suffix.c_str());
+#endif
   }
 
   void VerifyGetUserAgentFunctions() {
-    // GetUserAgent should return user agent depends on
-    // kReduceUserAgentMinorVersion feature.
-    if (base::FeatureList::IsEnabled(
-            blink::features::kReduceUserAgentMinorVersion)) {
-      EXPECT_EQ(GetUserAgentMinorVersion(GetUserAgent()), kReducedMinorVersion);
-    } else {
-      EXPECT_NE(GetUserAgentMinorVersion(GetUserAgent()), kReducedMinorVersion);
-    }
+    EXPECT_EQ(GetProductAndVersion(), "Verity Browser/1");
+    EXPECT_THAT(GetUserAgent(), testing::HasSubstr("Verity Browser/1"));
+    EXPECT_THAT(GetUserAgent(), testing::Not(testing::HasSubstr("Chrome/")));
   }
 };
 
@@ -304,8 +283,15 @@ TEST_F(UserAgentUtilsTest, UserAgentStringFull) {
 TEST_F(UserAgentUtilsTest, UserAgentMetadata) {
   auto metadata = GetUserAgentMetadata();
 
-  const std::string major_version = version_info::GetMajorVersionNumber();
-  const std::string full_version(version_info::GetVersionNumber());
+  const bool is_verity_browser =
+      GetProductAndVersion() == "Verity Browser/1";
+  const std::string major_version =
+      is_verity_browser ? "1" : version_info::GetMajorVersionNumber();
+  const std::string full_version =
+      is_verity_browser ? "1.0.0.0"
+                        : std::string(version_info::GetVersionNumber());
+  const std::string product_name =
+      is_verity_browser ? "Verity Browser" : version_info::GetProductName();
 
   // According to spec, Sec-CH-UA should contain what project the browser is
   // based on (i.e. Chromium in this case) as well as the actual product.
@@ -315,7 +301,7 @@ TEST_F(UserAgentUtilsTest, UserAgentMetadata) {
   const blink::UserAgentBrandVersion chromium_brand_version = {"Chromium",
                                                                major_version};
   const blink::UserAgentBrandVersion product_brand_version = {
-      std::string(version_info::GetProductName()), major_version};
+      product_name, major_version};
 
   EXPECT_TRUE(ContainsBrandVersion(metadata.brand_version_list,
                                    chromium_brand_version));
@@ -326,7 +312,7 @@ TEST_F(UserAgentUtilsTest, UserAgentMetadata) {
   const blink::UserAgentBrandVersion chromium_brand_full_version = {
       "Chromium", full_version};
   const blink::UserAgentBrandVersion product_brand_full_version = {
-      std::string(version_info::GetProductName()), full_version};
+      product_name, full_version};
 
   EXPECT_TRUE(ContainsBrandVersion(metadata.brand_full_version_list,
                                    chromium_brand_full_version));
@@ -683,40 +669,20 @@ TEST_F(UserAgentUtilsTest, GetGreasedUserAgentBrandVersionNoLeadingWhitespace) {
 }
 
 TEST_F(UserAgentUtilsTest, GetProductAndVersion) {
-  std::string product;
-  std::string major_version;
-  std::string minor_version;
-  std::string build_version;
-  std::string patch_version;
-
   // Feature kReduceUserAgentMinorVersion disabled.
   base::test::ScopedFeatureList scoped_feature_list;
   scoped_feature_list.InitWithFeatures(
       /*enabled_features=*/{}, /*disabled_features=*/{
           blink::features::kReduceUserAgentMinorVersion});
 
-  product = GetProductAndVersion();
-  EXPECT_TRUE(re2::RE2::FullMatch(product, kChromeProductVersionRegex,
-                                  &major_version, &minor_version,
-                                  &build_version));
-  EXPECT_EQ(major_version, version_info::GetMajorVersionNumber());
-  EXPECT_EQ(minor_version, "0");
-  EXPECT_NE(build_version, "0");
-  // Patch version cannot be tested as it would be set in a release branch.
+  EXPECT_EQ(GetProductAndVersion(), "Verity Browser/1");
 
   // Feature kReduceUserAgentMinorVersion enabled with version.
   scoped_feature_list.Reset();
   scoped_feature_list.InitWithFeatures(
       /*enabled_features=*/{blink::features::kReduceUserAgentMinorVersion},
       /*disabled_features=*/{});
-  product = GetProductAndVersion();
-  EXPECT_TRUE(re2::RE2::FullMatch(product, kChromeProductVersionRegex,
-                                  &major_version, &minor_version,
-                                  &build_version, &patch_version));
-  EXPECT_EQ(major_version, version_info::GetMajorVersionNumber());
-  EXPECT_EQ(minor_version, "0");
-  EXPECT_EQ(build_version, "0");
-  EXPECT_EQ(patch_version, "0");
+  EXPECT_EQ(GetProductAndVersion(), "Verity Browser/1");
 }
 
 TEST_F(UserAgentUtilsTest, HeadlessUserAgent) {
@@ -726,7 +692,7 @@ TEST_F(UserAgentUtilsTest, HeadlessUserAgent) {
   ASSERT_TRUE(command_line->HasSwitch(kHeadless));
 
   // In headless mode product name should have the Headless prefix.
-  EXPECT_THAT(GetUserAgent(), testing::HasSubstr("HeadlessChrome/"));
+  EXPECT_THAT(GetUserAgent(), testing::HasSubstr("HeadlessVerity Browser/1"));
 }
 
 namespace {

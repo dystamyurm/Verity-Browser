@@ -24,6 +24,10 @@
 #endif
 
 #if BUILDFLAG(IS_WIN)
+#include "base/base_paths_win.h"
+#include "base/files/file_enumerator.h"
+#include "base/files/file_util.h"
+#include "base/path_service.h"
 #include "chrome/common/importer/edge_importer_utils_win.h"
 #endif
 
@@ -58,6 +62,57 @@ void DetectEdgeProfiles(
   profiles->push_back(edge);
 }
 
+void DetectBraveProfiles(
+    std::vector<user_data_importer::SourceProfile>* profiles) {
+  base::FilePath local_app_data;
+  if (!base::PathService::Get(base::DIR_LOCAL_APP_DATA, &local_app_data)) {
+    return;
+  }
+
+  const base::FilePath user_data_path =
+      local_app_data.AppendASCII("BraveSoftware")
+          .AppendASCII("Brave-Browser")
+          .AppendASCII("User Data");
+  base::FileEnumerator profile_enumerator(
+      user_data_path, false, base::FileEnumerator::DIRECTORIES);
+  for (base::FilePath profile_path = profile_enumerator.Next();
+       !profile_path.empty(); profile_path = profile_enumerator.Next()) {
+    const bool has_bookmarks =
+        base::PathExists(profile_path.AppendASCII("Bookmarks"));
+    const bool has_history =
+        base::PathExists(profile_path.AppendASCII("History"));
+    const bool has_passwords =
+        base::PathExists(profile_path.AppendASCII("Login Data"));
+    const bool has_extensions =
+        base::PathExists(profile_path.AppendASCII("Extensions")) &&
+        (base::PathExists(profile_path.AppendASCII("Secure Preferences")) ||
+         base::PathExists(profile_path.AppendASCII("Preferences")));
+    if (!has_bookmarks && !has_history && !has_passwords && !has_extensions) {
+      continue;
+    }
+
+    user_data_importer::SourceProfile brave;
+    brave.importer_name = l10n_util::GetStringUTF16(IDS_IMPORT_FROM_BRAVE);
+    brave.profile = profile_path.BaseName().LossyDisplayName();
+    brave.importer_type = user_data_importer::TYPE_BRAVE;
+    if (has_bookmarks) {
+      brave.services_supported |= user_data_importer::FAVORITES;
+    }
+    if (has_history) {
+      brave.services_supported |= user_data_importer::HISTORY;
+    }
+    if (has_passwords) {
+      brave.services_supported |= user_data_importer::PASSWORDS;
+    }
+    if (has_extensions) {
+      brave.services_supported |= user_data_importer::EXTENSIONS;
+    }
+    brave.source_path = profile_path;
+    brave.app_path = user_data_path;
+    profiles->push_back(brave);
+  }
+}
+
 void DetectBuiltinWindowsProfiles(
     std::vector<user_data_importer::SourceProfile>* profiles) {
   if (shell_integration::IsIEDefaultBrowser()) {
@@ -67,6 +122,7 @@ void DetectBuiltinWindowsProfiles(
     DetectEdgeProfiles(profiles);
     DetectIEProfiles(profiles);
   }
+  DetectBraveProfiles(profiles);
 }
 
 #endif  // BUILDFLAG(IS_WIN)

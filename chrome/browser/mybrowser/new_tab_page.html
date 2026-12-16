@@ -1,0 +1,28 @@
+<!doctype html>
+<html dir="$i18n{textdirection}">
+<head>
+  <meta charset="utf-8">
+  <title>New Tab</title>
+  <link rel="stylesheet" href="new_tab_page.css">
+  <script type="module" src="new_tab_page.js"></script>
+</head>
+<body>
+  <main>
+    <div id="clock" aria-live="off"></div>
+    <form action="https://duckduckgo.com/" method="get" role="search">
+      <input id="search-input" name="q" type="search" autofocus
+          aria-label="Search"
+          placeholder="Search the web">
+      <button type="submit">Search</button>
+    </form>
+    <nav aria-label="Shortcuts">
+      <a href="https://www.wikipedia.org/">Wikipedia</a>
+      <a href="https://www.youtube.com/">YouTube</a>
+      <a href="https://github.com/">GitHub</a>
+      <a href="https://www.reddit.com/">Reddit</a>
+      <a href="https://stackoverflow.com/">Stack Overflow</a>
+      <a href="https://duckduckgo.com/">DuckDuckGo</a>
+    </nav>
+  </main>
+</body>
+</html>

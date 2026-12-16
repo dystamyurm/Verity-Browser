@@ -139,6 +139,16 @@ constexpr const PrepopulatedEngine* GetPrepopulatedEngineFromBuiltInDataImpl(
     const std::vector<raw_ptr<const PrepopulatedEngine>>&
         regional_prepopulated_engines,
     const std::vector<raw_ptr<const PrepopulatedEngine>>& regional_variants) {
+  if (engine_matcher(&wikipedia)) {
+    return &wikipedia;
+  }
+  if (engine_matcher(&youtube)) {
+    return &youtube;
+  }
+  if (engine_matcher(&github)) {
+    return &github;
+  }
+
   // Locate region-specific search engine first to avoid more thorough
   // scanning. In most cases this should offer the correct match.
   if (auto iter =
@@ -193,8 +203,12 @@ std::vector<std::unique_ptr<TemplateURLData>> GetPrepopulatedEngines(
     return t_urls;
   }
 
-  return base::ToVector(regional_prepopulated_engines,
-                        &PrepopulatedEngineToTemplateURLData);
+  t_urls = base::ToVector(regional_prepopulated_engines,
+                          &PrepopulatedEngineToTemplateURLData);
+  t_urls.push_back(PrepopulatedEngineToTemplateURLData(&wikipedia));
+  t_urls.push_back(PrepopulatedEngineToTemplateURLData(&youtube));
+  t_urls.push_back(PrepopulatedEngineToTemplateURLData(&github));
+  return t_urls;
 }
 
 std::unique_ptr<TemplateURLData> GetPrepopulatedEngine(
@@ -354,6 +368,10 @@ std::unique_ptr<TemplateURLData> GetPrepopulatedFallbackSearch(
     PrefService& prefs,
     const std::vector<raw_ptr<const PrepopulatedEngine>>&
         regional_prepopulated_engines) {
+  if (auto provider = GetPrepopulatedEngineFromFullList(
+          prefs, regional_prepopulated_engines, {}, duckduckgo.id)) {
+    return provider;
+  }
   return FindPrepopulatedEngineInternal(prefs, regional_prepopulated_engines,
                                         google.id,
                                         /*use_first_as_fallback=*/true);

@@ -444,7 +444,7 @@ class InstallerConfig:
             )
             self.flatpak_command = "chromium"
             self.flatpak_tags = ""
-            base_id = "org.chromium.Chromium"
+            base_id = "com.verity.browser"
 
         if self.channel == "stable":
             self.app_id = base_id
@@ -899,7 +899,7 @@ class InstallerConfig:
             if self.channel not in ["beta", "unstable", "canary"]:
                 self.uri_scheme = "x-scheme-handler/google-chrome;"
         else:
-            self.uri_scheme = "x-scheme-handler/chromium;"
+            self.uri_scheme = "x-scheme-handler/verity;"
 
         # apparmor profile
         artifacts.append(

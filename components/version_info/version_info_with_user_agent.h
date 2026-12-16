@@ -9,12 +9,10 @@
 
 namespace version_info {
 
-// Returns the product name and reduced version information for the User-Agent
-// header, in the format: Chrome/<major_version>.0.0.0
+// Returns the Verity Browser product token used in User-Agent headers.
 std::string GetProductNameAndVersionForReducedUserAgent();
 
-// Returns the product name and version information for the User-Agent header,
-// in the format: Chrome/<major_version>.<minor_version>.<build>.<patch>.
+// Returns the Verity Browser product token used in User-Agent headers.
 std::string GetProductNameAndVersionForUserAgent();
 
 }  // namespace version_info
